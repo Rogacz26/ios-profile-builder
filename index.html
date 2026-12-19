@@ -1,153 +1,46 @@
-<!doctype html>
-<html lang="pl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111827">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>iOS Profile Builder</title>
-<link rel="manifest" href="manifest.webmanifest">
-<style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--line:#29344c;--muted:#a9b5ca;--accent:#70a5ff;--good:#59d39b}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101a31,#090d18 65%);color:#f5f7fb;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{max-width:760px;margin:auto;padding:22px 16px 48px}.top{display:flex;align-items:center;gap:12px;margin:6px 0 22px}.logo{width:46px;height:46px;border-radius:14px;background:#233c67;display:grid;place-items:center;font-size:23px}
-h1{font-size:23px;margin:0} .sub{color:var(--muted);font-size:13px;margin-top:4px}
-.card{background:rgba(21,29,48,.94);border:1px solid var(--line);border-radius:18px;padding:17px;margin:14px 0}
-h2{font-size:17px;margin:0 0 13px}label{display:block;color:#d9e2f2;font-size:13px;margin:13px 0 6px}
-input,select,textarea{width:100%;border:1px solid #3a4965;background:#0d1526;color:white;border-radius:10px;padding:12px;font:inherit;min-height:44px}
-textarea{min-height:90px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-button{border:0;border-radius:12px;padding:13px 15px;font-weight:650;font-size:14px;background:var(--accent);color:#081326;width:100%;margin-top:12px}
-button.secondary{background:#263650;color:#eef4ff;border:1px solid #405271}
-button:disabled{opacity:.45}
-.note{font-size:12px;line-height:1.5;color:var(--muted)}.status{padding:11px 12px;border-radius:10px;background:#102b27;color:#a8f0d0;font-size:13px;margin-top:12px;display:none}
-.warn{background:#332817;color:#ffdda0;padding:12px;border-radius:11px;font-size:13px;line-height:1.5}
-.pill{display:inline-block;border:1px solid #425675;border-radius:99px;padding:4px 8px;color:#cbd9f1;font-size:11px;margin-left:6px}
-footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
-@media(max-width:520px){.grid{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-<main>
-  <div class="top"><div class="logo">⚙️</div><div><h1>iOS Profile Builder</h1><div class="sub">Generator profili konfiguracyjnych • wersja MVP</div></div></div>
 
-  <section class="card">
-    <h2>1. Tożsamość profilu</h2>
-    <label for="name">Nazwa widoczna w iOS</label>
-    <input id="name" value="Cloudflare DNS 1.1.1.1">
-    <label for="identifier">Identyfikator profilu</label>
-    <input id="identifier" value="pl.profilebuilder.dns.cloudflare">
-    <p class="note">Identyfikator powinien być unikalny, np. w formacie odwrotnej domeny.</p>
-  </section>
+const CACHE='ios-profile-builder-v2';
+const FILES=['./','./index.html','./manifest.webmanifest'];
 
-  <section class="card">
-    <h2>2. Konfiguracja DNS <span class="pill">DoH / DoT</span></h2>
-    <label for="preset">Dostawca / preset</label>
-    <select id="preset">
-      <option value="cf">Cloudflare standard – 1.1.1.1</option>
-      <option value="cfsec">Cloudflare Security – malware</option>
-      <option value="cfadult">Cloudflare Family – malware + adult</option>
-      <option value="google">Google Public DNS</option>
-      <option value="quad9">Quad9 – security</option>
-      <option value="custom">Własny serwer</option>
-    </select>
-    <div class="grid">
-      <div><label for="protocol">Protokół</label><select id="protocol"><option value="HTTPS">DNS over HTTPS</option><option value="TLS">DNS over TLS</option></select></div>
-      <div><label for="scope">Zakres</label><select id="scope"><option value="all">Wi-Fi i sieć komórkowa*</option></select></div>
-    </div>
-    <label for="server">Adres serwera / URL</label><input id="server" value="https://cloudflare-dns.com/dns-query">
-    <label for="addresses">Adresy IP (po jednym w wierszu)</label>
-    <textarea id="addresses">1.1.1.1
-1.0.0.1
-2606:4700:4700::1111
-2606:4700:4700::1001</textarea>
-    <p class="note">* Zakres zależy od implementacji iOS oraz rodzaju payloadu. Profil DNSSettings może kierować zapytania systemowe przez wskazany szyfrowany resolver, ale nie jest narzędziem do wymuszania niższego pingu.</p>
-  </section>
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(FILES))
+      .then(() => self.skipWaiting())
+  );
+});
 
-  <section class="card">
-    <h2>3. Podpisywanie</h2>
-    <label for="signmode">Tryb eksportu</label>
-    <select id="signmode">
-      <option value="unsigned">Bez podpisu – gotowy plik .mobileconfig</option>
-      <option value="self">Podpis własnym certyfikatem – przygotuj do podpisu</option>
-      <option value="trusted">Certyfikat zaufany – przygotuj do podpisu</option>
-    </select>
-    <div class="warn" id="signinfo">Profil bez podpisu można zainstalować ręcznie, ale iOS nie otrzymuje potwierdzenia tożsamości wydawcy.</div>
-    <p class="note">Wersja MVP generuje prawidłowy payload i plik XML. Podpis CMS wymaga osobnego silnika podpisującego i klucza prywatnego. Opcje podpisu przygotowują plik do tego etapu – nie udają, że plik jest już podpisany.</p>
-  </section>
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(key => key !== CACHE).map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
 
-  <section class="card">
-    <h2>4. Eksport</h2>
-    <button id="generate">Generuj profil .mobileconfig</button>
-    <button class="secondary" id="preview">Podgląd XML</button>
-    <button class="secondary" id="copy">Kopiuj XML</button>
-    <div class="status" id="status"></div>
-    <label for="output">Wygenerowany XML</label>
-    <textarea id="output" spellcheck="false" placeholder="Tutaj pojawi się wygenerowany profil…"></textarea>
-  </section>
-  <footer>iOS Profile Builder MVP • Pliki są generowane lokalnie w przeglądarce. Nie wysyłamy konfiguracji na serwer.</footer>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-const presets={
- cf:{protocol:"HTTPS",server:"https://cloudflare-dns.com/dns-query",ips:["1.1.1.1","1.0.0.1","2606:4700:4700::1111","2606:4700:4700::1001"]},
- cfsec:{protocol:"HTTPS",server:"https://security.cloudflare-dns.com/dns-query",ips:["1.1.1.2","1.0.0.2","2606:4700:4700::1112","2606:4700:4700::1002"]},
- cfadult:{protocol:"HTTPS",server:"https://family.cloudflare-dns.com/dns-query",ips:["1.1.1.3","1.0.0.3","2606:4700:4700::1113","2606:4700:4700::1003"]},
- google:{protocol:"HTTPS",server:"https://dns.google/dns-query",ips:["8.8.8.8","8.8.4.4","2001:4860:4860::8888","2001:4860:4860::8844"]},
- quad9:{protocol:"TLS",server:"dns.quad9.net",ips:["9.9.9.9","149.112.112.112","2620:fe::fe","2620:fe::9"]}
-};
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;")}
-function uuid(){return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{let r=crypto.getRandomValues(new Uint8Array(1))[0]%16;return(c==="x"?r:(r&3|8)).toString(16)}).toUpperCase()}
-function plistString(v){return `<string>${esc(v)}</string>`}
-function build(){
- const name=$("name").value.trim(), ident=$("identifier").value.trim(), protocol=$("protocol").value;
- const server=$("server").value.trim(), ips=$("addresses").value.split(/\n/).map(x=>x.trim()).filter(Boolean);
- if(!name||!ident||!server||!ips.length)throw Error("Uzupełnij nazwę, identyfikator, serwer i co najmniej jeden adres IP.");
- if(!/^[A-Za-z0-9.-]+$/.test(ident))throw Error("Identyfikator może zawierać tylko litery, cyfry, kropki i myślniki.");
- if(protocol==="HTTPS"&&!/^https:\/\/.+/.test(server))throw Error("Dla DoH podaj adres URL zaczynający się od https://.");
- if(protocol==="TLS"&&!server)throw Error("Dla DoT podaj nazwę hosta resolvera.");
- const profileId=uuid(), payloadId=uuid();
- const dns=`<dict>
- <key>DNSSettings</key><dict>
-  <key>DNSProtocol</key>${plistString(protocol)}
-  <key>ServerAddresses</key><array>${ips.map(plistString).join("")}</array>
-  ${protocol==="HTTPS" ? `<key>ServerURL</key>${plistString(server)}` : `<key>ServerName</key>${plistString(server)}`}
- </dict>
- <key>PayloadDescription</key>${plistString("Szyfrowany DNS – wygenerowany lokalnie w iOS Profile Builder.")}
- <key>PayloadDisplayName</key>${plistString(name)}
- <key>PayloadIdentifier</key>${plistString(ident+".dns")}
- <key>PayloadType</key><string>com.apple.dnsSettings.managed</string>
- <key>PayloadUUID</key>${plistString(payloadId)}
- <key>PayloadVersion</key><integer>1</integer>
- </dict>`;
- return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>PayloadContent</key><array>${dns}</array>
-<key>PayloadDescription</key>${plistString("Profil DNS wygenerowany lokalnie.")}
-<key>PayloadDisplayName</key>${plistString(name)}
-<key>PayloadIdentifier</key>${plistString(ident)}
-<key>PayloadRemovalDisallowed</key><false/>
-<key>PayloadType</key><string>Configuration</string>
-<key>PayloadUUID</key>${plistString(profileId)}
-<key>PayloadVersion</key><integer>1</integer>
-</dict></plist>`;
-}
-function show(msg){$("status").style.display="block";$("status").textContent=msg}
-function download(){
- const xml=build();$("output").value=xml;
- const mode=$("signmode").value;
- const blob=new Blob([xml],{type:"application/x-apple-aspen-config"});
- const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=($("name").value.trim().replace(/[^a-z0-9_-]+/gi,"_")||"ios_profile")+".mobileconfig";a.click();setTimeout(() => URL.revokeObjectURL(a.href), 60000);
- if(mode==="unsigned")show("Wygenerowano profil bez podpisu. Plik został pobrany.");
- else show("Wygenerowano plik źródłowy do podpisania. Uwaga: ten plik NIE jest jeszcze podpisany CMS.");
-}
-$("preset").addEventListener("change",()=>{const p=presets[$("preset").value];if(!p)return;$("protocol").value=p.protocol;$("server").value=p.server;$("addresses").value=p.ips.join("\n")});
-$("protocol").addEventListener("change",()=>{if($("protocol").value==="TLS"&&$("preset").value!=="quad9")$("server").value="dns.quad9.net";});
-$("signmode").addEventListener("change",()=>{$("signinfo").textContent=$("signmode").value==="unsigned"?"Profil bez podpisu można zainstalować ręcznie, ale iOS nie otrzymuje potwierdzenia tożsamości wydawcy.":$("signmode").value==="self"?"Tryb podpisu własnego: generator przygotuje źródłowy profil. Do utworzenia podpisu CMS potrzebny jest moduł podpisujący oraz własny certyfikat i klucz.":"Tryb certyfikatu zaufanego: potrzebny jest certyfikat i klucz od zaufanego wystawcy. Samodzielnie wygenerowany certyfikat nie staje się zaufany przez Apple.")});
-$("generate").addEventListener("click",()=>{try{download()}catch(e){show(e.message)}});
-$("preview").addEventListener("click",()=>{try{$("output").value=build();show("Podgląd wygenerowany. Nie pobrano pliku.")}catch(e){show(e.message)}});
-$("copy").addEventListener("click",async()=>{try{if(!$("output").value)$("output").value=build();await navigator.clipboard.writeText($("output").value);show("XML skopiowany do schowka.")}catch(e){show("Nie udało się skopiować. Najpierw wygeneruj podgląd.")}});
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-</script>
-</body></html>
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache =>
+            cache.put('./index.html', copy)
+          );
+          return response;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then(
+      cached => cached || fetch(event.request)
+    )
+  );
+});
