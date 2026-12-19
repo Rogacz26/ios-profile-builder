@@ -138,7 +138,7 @@ function download(){
  const xml=build();$("output").value=xml;
  const mode=$("signmode").value;
  const blob=new Blob([xml],{type:"application/x-apple-aspen-config"});
- const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=($("name").value.trim().replace(/[^a-z0-9_-]+/gi,"_")||"ios_profile")+".mobileconfig";a.click();URL.revokeObjectURL(a.href);
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=($("name").value.trim().replace(/[^a-z0-9_-]+/gi,"_")||"ios_profile")+".mobileconfig";a.click();setTimeout(() => URL.revokeObjectURL(a.href), 60000);
  if(mode==="unsigned")show("Wygenerowano profil bez podpisu. Plik został pobrany.");
  else show("Wygenerowano plik źródłowy do podpisania. Uwaga: ten plik NIE jest jeszcze podpisany CMS.");
 }
